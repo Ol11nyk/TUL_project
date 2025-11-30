@@ -1,0 +1,37 @@
+CREATE TABLE public.diabetes_dataset (
+  patient_id SERIAL PRIMARY KEY,
+  age INTEGER,
+  gender VARCHAR(20),
+  ethnicity VARCHAR(30),
+  education_level VARCHAR(30),
+  income_level VARCHAR(10),
+  employment_status VARCHAR(20),
+  smoking_status VARCHAR(10),
+  alcohol_consumption_per_week FLOAT,
+  physical_activity_minutes_per_week INTEGER,
+  diet_score INTEGER,
+  sleep_hours_per_day FLOAT,
+  screen_time_hours_per_day FLOAT,
+  family_history_diabetes INTEGER,
+  hypertension_history INTEGER,
+  cardiovascular_history INTEGER,
+  bmi FLOAT,
+  waist_to_hip_ratio FLOAT,
+  systolic_bp INTEGER,
+  diastolic_bp INTEGER,
+  heart_rate INTEGER,
+  cholesterol_total FLOAT,
+  hdl_cholesterol FLOAT,
+  ldl_cholesterol FLOAT,
+  triglycerides FLOAT,
+  glucose_fasting FLOAT,
+  glucose_postprandial FLOAT,
+  insulin_level FLOAT,
+  hba1c FLOAT,
+  diabetes_risk_score INTEGER,
+  diabetes_stage VARCHAR(30),
+  diagnosed_diabetes INTEGER
+);
+ALTER TABLE public.diabetes_dataset OWNER to postgres;
+ALTER TABLE diabetes_dataset
+ALTER COLUMN income_level TYPE VARCHAR(20);
