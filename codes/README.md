@@ -685,3 +685,12 @@ display(type1.head(20))
 ```
 Number of patients with Type 1: 122
 ```
+
+## Building a Prediction Model
+
+In the last section, we will try to build a prediction model based on our data and analysis we have made so far. Our goals are:
+
+- Build a prediction model.
+- Expand it if needed.
+- Find the most important columns, that have the greatest value in prediction.
+- Explore risk score, calculate and predict.
