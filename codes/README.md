@@ -224,30 +224,31 @@ eda_visuals(diabetes_table_df)
 We would wish to also know how important each column is. How dependent it is to another one, for one of our future goals.
 
 ```python
-# Список стовпців, які хочемо виключити
+# excluded cols
 
 exclude_cols = ['patient_id']
 
-# Обчислення кореляції для решти числових колонок
+# calcutation of corr for numeric cols
 numeric_cols = [col for col in diabetes_table_df.select_dtypes(include=['int64', 'float64']).columns if col not in exclude_cols]
 corr = diabetes_table_df[numeric_cols].corr(method='spearman')
-# Create a mask using numpy's triu function
+# create a mask using numpy's triu function
 # mask = np.triu(np.ones_like(corr, dtype=bool))
 
-# Побудова теплової карти
+# heatmap
 plt.figure(figsize=(20, 16))
 sns.heatmap(
-  corr,
-  annot=True,
-  fmt=".2f",
-  cmap="mako",
-  center=0,
-  linewidths=0.5
-  # mask = mask
+    corr,
+    annot=True,
+    fmt=".2f",
+    cmap="mako",
+    center=0,
+    linewidths=0.5
+   # mask = mask
 )
 plt.title("Spearman Correlation Heatmap (Numeric Features, Excluding ID & Target)", fontsize=14)
 plt.tight_layout()
 plt.show()
+
 ```
 
 ![Correlation Heatmap](..\codes\images\corr_heatmap_1.png)
@@ -426,14 +427,14 @@ diabetes_table_df['diet_level'] = diabetes_table_df['diet_score'].apply(diet_lev
 # BMI vs Physical Activity + Diet Level
 # ------------------------------
 
-# Групування за двома факторами
+# group by 2 factors
 combo_bmi = (
   diabetes_table_df.groupby(['activity_level', 'diet_level'])['bmi']
   .mean()
   .reset_index()
 )
 
-# Додаємо кількість спостережень у кожній групі
+# add for each group
 combo_counts = (
   diabetes_table_df.groupby(['activity_level', 'diet_level'])['bmi']
   .count()
@@ -443,11 +444,11 @@ combo_counts = (
 
 combo_bmi = combo_bmi.merge(combo_counts, on=['activity_level', 'diet_level'])
 
-# Сортуємо для більш логічного порядку
+# sort
 order_pa = ['Low', 'Medium', 'High']
 order_diet = ['Low', 'Medium', 'High']
 
-# Побудова графіку
+# plot
 plt.figure(figsize=(10, 6))
 plot = sns.barplot(
   data=combo_bmi,
@@ -607,7 +608,7 @@ high_risk_undiagnosed = diabetes_table_df[
   (diabetes_table_df['diabetes_stage'] == 'No Diabetes')
 ].copy()
 
-# --- Перевірка ---
+# --- test ---
 print(f"Number of high-risk undiagnosed patients: {len(high_risk_undiagnosed)}")
 display(high_risk_undiagnosed.head(20))
 ```
@@ -617,21 +618,21 @@ Number of high-risk undiagnosed patients: 402
 ### Gestational diabetes
 
 ```python
-# Фільтрація даних для пацієнтів із гестаційним діабетом
+# filter for gestational diabetes
 gestational_df = diabetes_table_df[
     (diabetes_table_df["diagnosed_diabetes"] == 1) &
     (diabetes_table_df["diabetes_stage"].str.lower() == "gestational")
 ]
 
-print(f"Кількість пацієнтів із гестаційним діабетом: {len(gestational_df)}")
+print(f"Number of patients with gestational diabetes: {len(gestational_df)}")
 
-# Знаходимо категоріальні ознаки (крім цільових або ID)
+# categories
 categorical_cols = [
     col for col in gestational_df.select_dtypes(include=["object", "category"]).columns
     if col not in ["diabetes_stage", "patient_id"]
 ]
 
-# Для кожної категоріальної ознаки знаходимо найпоширену категорію
+# for each category find the most common feature.
 common_categories = []
 for col in categorical_cols:
     most_common = gestational_df[col].mode().iloc[0]
@@ -642,14 +643,14 @@ for col in categorical_cols:
         "Count": count
     })
 
-# Перетворюємо у DataFrame для зручності
+# list -> df
 common_categories_df = pd.DataFrame(common_categories).sort_values("Count", ascending=False)
 
-# Виводимо результати
-print("\nНайпоширеніші категорії серед жінок із гестаційним діабетом:\n")
+# results
+print("\nThe most common categories among patients with gestational diabetes:\n")
 display(common_categories_df)
 
-# (Опціонально) Візуалізація
+# plot
 plt.figure(figsize=(10, 6))
 sns.barplot(
     data=common_categories_df.head(10),
@@ -658,16 +659,17 @@ sns.barplot(
     hue="Most Common Category",
     dodge=False
 )
-plt.title("Найпоширеніші категорії серед пацієнтів із гестаційним діабетом")
-plt.xlabel("Кількість пацієнтів")
-plt.ylabel("Категоріальна ознака")
+plt.title("The most common categories among patients with gestational diabetes")
+plt.xlabel("Num of Patients")
+plt.ylabel("Categorical feature")
 plt.tight_layout()
 plt.show()
+
 ```
 
-Кількість пацієнтів із гестаційним діабетом: 158
+Number of patients with gestational diabetes: 158
 
-Найпоширеніші категорії серед жінок із гестаційним діабетом:
+Number of patients with gestational diabetes:
 ![](../codes/images/2_Analysis/gest_diabetes.png)
 
 ### Diabetes Type 1
@@ -677,7 +679,7 @@ type1 = diabetes_table_df[
   (diabetes_table_df['diabetes_stage'] == 'Type 1')
 ].copy()
 
-# --- Перевірка ---
+# --- test ---
 print(f"Number of patients with Type 1: {len(type1)}")
 display(type1.head(20))
 ```
