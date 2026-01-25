@@ -1,0 +1,17 @@
+name: tul_ml
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - numpy
+  - pandas
+  - scikit-learn
+  - matplotlib
+  - seaborn
+  - scipy
+  - joblib
+  - tqdm
+  - jupyter
+  - notebook
+  - jupyterlab
+  - ipykernel
