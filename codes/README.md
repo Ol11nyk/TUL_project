@@ -17,6 +17,7 @@ The dataset is suitable for:
 
 ---
 
+
 ## 📄 Dataset Overview
 
 | Property                 | Description                                           |
@@ -31,6 +32,12 @@ The dataset is suitable for:
 > **Note:**  
 > The original dataset was provided as a CSV file but has since been imported into a local **PostgreSQL** database.  
 > Data types were adjusted during schema creation to ensure compatibility (e.g., `FLOAT` → `DOUBLE PRECISION`, `VARCHAR(10)` → `VARCHAR(20)`) (Read more about it in section : **Explanations and Errors**)
+
+(!!!)Critical Note:
+  Data source:
+  - Original source: PostgreSQL (diabetes_dataset)
+  - Current pipeline uses CSV snapshot for reproducibility
+All code has been saved on github before changes in January, however due to technical issues database and storage has been deleted during reinstalling OS. Temproraly I will be using CSV files in file 3_Model_w_Sklearn.ipynb
 
 ---
 
