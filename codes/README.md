@@ -703,3 +703,263 @@ In the last section, we will try to build a prediction model based on our data a
 - Expand it if needed.
 - Find the most important columns, that have the greatest value in prediction.
 - Explore risk score, calculate and predict.
+
+### First Model
+In this section, we are going to build our first prediction model using the processed dataset that we have prepared in the previous step. The objective is to develop a baseline classifier that predicts whether an individual has been diagnosed with diabetes, test its performance and preprocess the data for subsequent model iterations.
+
+Our goals for this section are:
+
+- Prepare the data for a machine learning algorithm.
+
+- Encode categorical features.
+
+- Split the data into training, validation and test sets.
+
+- Fine tune hyper-parameters for Decision Tree classifier.
+
+- Apply pruning to avoid overfitting.
+
+- Apply the final model and examine its predictions.
+
+```python
+# This version will include hba1c - one of the most crucial blood tests(lycated hemoglobin) meassuring average blood sugar over a few last months
+# 
+
+# remove leakage cols
+drop_cols = [
+    "diabetes_stage",          # leakage
+    "diagnosed_diabetes",      # target
+    "diabetes_risk_score"      # leakage
+]
+
+X = diabetes_table_df.drop(columns=drop_cols).copy()
+y = diabetes_table_df["diagnosed_diabetes"].copy()
+
+# label categorical
+categorical_cols = X.select_dtypes(include=["object"]).columns
+encoders = {}
+
+for col in categorical_cols:
+    le = LabelEncoder()
+    X[col] = le.fit_transform(X[col])
+    encoders[col] = le
+
+print("Encoded columns:", list(categorical_cols))
+```
+```
+Encoded columns: ['gender', 'ethnicity', 'education_level', 'income_level', 'employment_status', 'smoking_status']
+```
+
+In next steps we split data into 3 different csv files: training, test and validation files. We will skip that trivial step and get right into hyperparametrs tunning: 
+
+```python
+# hyperparams tuning
+param_grid = {
+    "criterion": ["gini", "entropy"],
+    "max_depth": [1, 2, 4, 5, 6, 8, 10, None],
+    "min_samples_split": [2, 5, 10, 20],
+    "min_samples_leaf": [1, 2, 4, 8],
+}
+
+grid_search = GridSearchCV(
+    DecisionTreeClassifier(random_state=42),
+    param_grid,
+    cv=3,
+    scoring="accuracy",
+    n_jobs=-1
+)
+
+grid_search.fit(X_train, y_train)
+
+print("\n=== Best Hyperparms ===")
+print(grid_search.best_params_)
+
+best_tree = grid_search.best_estimator_
+
+# COST-COMPLEXITY PRUNING
+path = best_tree.cost_complexity_pruning_path(X_train, y_train)
+ccp_alphas = path.ccp_alphas
+
+pruned_models = []
+for ccp in ccp_alphas:
+    model = DecisionTreeClassifier(
+        random_state=42,
+        ccp_alpha=ccp
+    )
+    model.fit(X_train, y_train)
+    pruned_models.append(model)
+
+train_scores = [m.score(X_train, y_train) for m in pruned_models]
+test_scores = [m.score(X_test, y_test) for m in pruned_models]
+
+best_idx = np.argmax(test_scores)
+best_alpha = ccp_alphas[best_idx]
+best_pruned_tree = pruned_models[best_idx]
+
+print(f"\n ccp_alpha = {best_alpha:.6f}")
+print(f"Train Accuracy = {train_scores[best_idx]:.4f}")
+print(f"Test  Accuracy = {test_scores[best_idx]:.4f}")
+
+# model
+final_tree = best_pruned_tree
+
+print("\n>>> FINAL MODEL TRAINED SUCCESSFULLY!")
+print("Model is ready for validation evaluation.")
+```
+
+```
+=== Best Hyperparms ===
+{'criterion': 'gini', 'max_depth': 2, 'min_samples_leaf': 1, 'min_samples_split': 2}
+
+ ccp_alpha = 0.013557
+Train Accuracy = 0.9110
+Test  Accuracy = 0.9109
+
+>>> FINAL MODEL TRAINED SUCCESSFULLY!
+Model is ready for validation evaluation.
+```
+
+For the next step I have written a block of code that will plot our model, confusion matrix and a sample of a few records, to compared values that we predict and that are in reality, taken from test file, model trained on train file.
+
+![](../codes/images/3_Model/model1_plot.png)
+![](../codes/images/3_Model/confusion_matrix1.png)
+
+```
+=== Sample Prediction (20 rows) ===
+    expected(predicted)  real
+0                     1     1
+1                     0     0
+2                     0     0
+3                     0     0
+4                     0     1
+5                     0     0
+6                     0     0
+7                     0     0
+8                     0     1
+9                     1     1
+10                    0     0
+11                    1     1
+12                    1     1
+13                    0     0
+14                    1     1
+15                    0     0
+16                    1     1
+17                    0     1
+18                    1     1
+19                    1     1
+```
+
+Now out model is ready, however there are a few questions, for example such as, how we have got such high percentage of right predictions? Isn't this model too shallow? What is use of this model when we use hba1c(measure of average blood sugar over a few month)?
+
+### Improves and Second Model
+Okay, based on previous problem let's try to improve our model by removing additional leakage columns such as hba1c test and glucose levels(this may be a little of an overkill, but may be insigntful for another discussion.) 
+
+```python
+# second model, remove all "obvious" cols like sugar level etc.
+DROP_COLS_B = [
+    "diabetes_stage",
+    "diabetes_risk_score",
+    "diagnosed_diabetes",
+    "hba1c",
+    "glucose_fasting",
+    "glucose_postprandial"
+]
+
+X = diabetes_table_df.drop(columns=DROP_COLS_B).copy()
+y = diabetes_table_df["diagnosed_diabetes"].copy()
+
+categorical_cols = X.select_dtypes(include=["object"]).columns
+encoders_b = {}
+
+# label encoder
+for col in categorical_cols:
+    le = LabelEncoder()
+    X[col] = le.fit_transform(X[col])
+    encoders_b[col] = le
+
+#splits
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y,
+    test_size=0.25,
+    random_state=42,
+    shuffle=True
+)
+
+# hyperparams tuning
+param_grid = {
+    "criterion": ["gini", "entropy"],
+    "max_depth": [2, 4, 6, 8, 10, None],
+    "min_samples_split": [2, 5, 10],
+    "min_samples_leaf": [1, 2, 4],
+}
+
+grid_search = GridSearchCV(
+    DecisionTreeClassifier(random_state=42),
+    param_grid,
+    cv=3,
+    scoring="accuracy",
+    n_jobs=-1
+)
+
+grid_search.fit(X_train, y_train)
+
+best_tree_b = grid_search.best_estimator_
+
+
+y_pred = best_tree_b.predict(X_test)
+
+print("=== Model B(No Biomarkers) ===")
+print("Accuracy:", accuracy_score(y_test, y_pred))
+print(classification_report(y_test, y_pred))
+
+```
+
+```
+=== Model B(No Biomarkers) ===
+Accuracy: 0.62276
+              precision    recall  f1-score   support
+
+           0       0.56      0.30      0.39     10084
+           1       0.64      0.84      0.73     14916
+
+    accuracy                           0.62     25000
+   macro avg       0.60      0.57      0.56     25000
+weighted avg       0.61      0.62      0.59     25000
+```
+
+![](../codes/images/3_Model/model2_plot.png)
+
+As we can see our model has grown and split predictions into much more possible outcomes, comparing and choosing on a few parameters. Now the question also is, how important was each column? For such let's use `.feature_importances_`
+
+```
+=== Feature Importance - Model B ===
+
+feature                               importance
+--------------------------------------------------------
+12  family_history_diabetes            0.502246
+0   age                                0.239272
+8   physical_activity_minutes_per_week 0.116283
+15  bmi                                0.085481
+24  insulin_level                      0.015454
+20  cholesterol_total                  0.009227
+21  hdl_cholesterol                    0.008875
+10  sleep_hours_per_day                0.004764
+22  ldl_cholesterol                    0.003028
+9   diet_score                         0.002945
+23  triglycerides                      0.002643
+18  diastolic_bp                       0.002439
+17  systolic_bp                        0.002115
+11  screen_time_hours_per_day          0.001847
+3   education_level                    0.001706
+19  heart_rate                         0.001675
+2   ethnicity                          0.000000
+7   alcohol_consumption_per_week       0.000000
+6   smoking_status                     0.000000
+5   employment_status                  0.000000
+4   income_level                       0.000000
+1   gender                             0.000000
+16  waist_to_hip_ratio                 0.000000
+13  hypertension_history               0.000000
+14  cardiovascular_history             0.000000
+```
+
